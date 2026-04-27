@@ -1,0 +1,172 @@
+<template>
+    <lightning-card title="DigiLibrary Book Search" icon-name="standard:book">
+        <div class="slds-p-around_medium">
+
+            <!-- Search input -->
+            <lightning-input
+                type="search"
+                label="Search by title or author"
+                value={searchTerm}
+                onchange={handleSearchTermChange}
+                onkeyup={handleSearchKeyUp}>
+            </lightning-input>
+
+            <div class="slds-m-top_small">
+                <!-- Search button -->
+                <lightning-button
+                    label="Search"
+                    variant="brand"
+                    onclick={handleSearch}
+                    disabled={isLoading}>
+                </lightning-button>
+            </div>
+
+            <!-- Loading state -->
+            <template if:true={isLoading}>
+                <div class="slds-m-top_medium">
+                    <lightning-spinner alternative-text="Loading books"></lightning-spinner>
+                </div>
+            </template>
+
+            <!-- Search results -->
+            <template if:true={hasBooks}>
+                <div class="slds-m-top_medium">
+                    <template for:each={books} for:item="book" for:index="index">
+                        <div key={book.resultKey} class="slds-box slds-m-bottom_small">
+                            <div class="slds-grid slds-wrap slds-grid_align-spread">
+                                <div>
+                                    <p class="slds-text-heading_small">{book.title}</p>
+                                    <p>Author: {book.author}</p>
+                                    <p>Source: {book.source}</p>
+
+                                    <template if:true={book.isRegistered}>
+                                        <p>Available Copies: {book.availableCopies}</p>
+                                    </template>
+
+                                    <template if:false={book.isRegistered}>
+                                        <p>This book is available from Open Library and can be imported.</p>
+                                    </template>
+                                </div>
+
+                                <div>
+                                    <!-- Open details modal -->
+                                    <lightning-button
+                                        label="View Details"
+                                        data-index={index}
+                                        onclick={handleViewDetails}>
+                                    </lightning-button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- No results message -->
+            <template if:true={showNoResults}>
+                <div class="slds-m-top_medium">
+                    <p>No books found.</p>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+
+    <!-- Book details modal -->
+    <template if:true={isModalOpen}>
+        <section
+            role="dialog"
+            tabindex="-1"
+            aria-modal="true"
+            class="slds-modal slds-fade-in-open">
+
+            <div class="slds-modal__container">
+
+                <header class="slds-modal__header">
+                    <!-- Close modal -->
+                    <button
+                        class="slds-button slds-button_icon slds-modal__close"
+                        title="Close"
+                        onclick={handleCloseModal}>
+                        <lightning-icon
+                            icon-name="utility:close"
+                            alternative-text="Close"
+                            size="small">
+                        </lightning-icon>
+                    </button>
+
+                    <h2 class="slds-text-heading_medium">
+                        Book Details
+                    </h2>
+                </header>
+
+                <div class="slds-modal__content slds-p-around_medium">
+                    <template if:true={selectedBook}>
+                        <!-- Selected book details -->
+                        <p><strong>Title:</strong> {selectedBook.title}</p>
+                        <p><strong>Author:</strong> {selectedBook.author}</p>
+                        <p><strong>Source:</strong> {selectedBook.source}</p>
+
+                        <template if:true={selectedBook.isRegistered}>
+                            <p><strong>Available Copies:</strong> {selectedBook.availableCopies}</p>
+                            <p><strong>Total Copies:</strong> {selectedBook.totalCopies}</p>
+
+                            <template if:true={showNoCopiesMessage}>
+                                <div class="slds-m-top_medium slds-text-color_error">
+                                    No copies are currently available for this book.
+                                </div>
+                            </template>
+
+                            <div class="slds-m-top_medium">
+                                <!-- Borrower selector -->
+                                <lightning-record-picker
+                                    label="Borrower"
+                                    placeholder="Search Contact"
+                                    object-api-name="Contact"
+                                    onchange={handleBorrowerChange}>
+                                </lightning-record-picker>
+                            </div>
+                        </template>
+
+                        <template if:false={selectedBook.isRegistered}>
+                            <div class="slds-m-top_medium">
+                                This book is not registered in Salesforce yet.
+                            </div>
+                        </template>
+                    </template>
+                </div>
+
+                <footer class="slds-modal__footer">
+                    <!-- Cancel button -->
+                    <lightning-button
+                        label="Cancel"
+                        onclick={handleCloseModal}>
+                    </lightning-button>
+
+                    <!-- Submit loan request -->
+                    <template if:true={showLoanButton}>
+                        <lightning-button
+                            class="slds-m-left_small"
+                            label="Request Loan"
+                            variant="brand"
+                            onclick={handleLoanRequest}
+                            disabled={isLoanButtonDisabled}>
+                        </lightning-button>
+                    </template>
+
+                    <!-- Import external book -->
+                    <template if:true={showImportButton}>
+                        <lightning-button
+                            class="slds-m-left_small"
+                            label="Register/Import Book"
+                            variant="brand"
+                            onclick={handleImportBook}
+                            disabled={isLoading}>
+                        </lightning-button>
+                    </template>
+                </footer>
+            </div>
+        </section>
+
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>
